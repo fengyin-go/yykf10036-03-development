@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.demo_seed import apply_demo_scenario
 from app.seed import SEED_ROWS
 
 
@@ -14,6 +15,8 @@ class Store:
         self._tables: dict[str, list[dict[str, Any]]] = {
             name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
         }
+        # 借展保障演示场景单独注入，保持基础示例数据原样。
+        apply_demo_scenario(self._tables)
 
     def module_names(self) -> list[str]:
         return sorted(self._tables)

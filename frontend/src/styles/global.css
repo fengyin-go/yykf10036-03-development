@@ -70,3 +70,16 @@ body { margin: 0; background: #f6f8fb; color: #1f2937; }
 .analysis-chart { display: flex; align-items: flex-end; gap: 8px; height: 160px; padding: 12px 0; }
 .analysis-bar { flex: 1; border-radius: 4px 4px 0 0; background: var(--brand); min-width: 24px; position: relative; transition: height 0.4s; }
 .analysis-bar span { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+/* 借展保障 / 保险生效摘要 */
+.coverage-summary { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+.coverage-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.coverage-head h3 { margin: 0; font-size: 14px; }
+.coverage-head span { color: var(--muted); font-size: 12px; }
+.coverage-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.coverage-list li { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; font-size: 13px; border-left: 3px solid var(--brand); padding-left: 8px; }
+.coverage-list li strong { min-width: 60px; }
+.coverage-gap { color: #b42318; font-weight: 600; }
+.coverage-ok { color: #0f7b3f; }
+.coverage-note { color: var(--muted); font-size: 12px; }
+.form-hint { color: var(--muted); font-size: 12px; margin: 4px 0 12px; }

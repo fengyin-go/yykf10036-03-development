@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from app.services import SERVICES, service_for
+from app.store import store
 
 router = APIRouter(prefix="/api/cross", tags=["跨模块协作"])
 
@@ -108,12 +109,30 @@ def exhibition_transport(exhibit_id: int) -> dict[str, Any]:
 
 @router.get("/loan-insurance/{relic_name}")
 def loan_insurance(relic_name: str) -> dict[str, Any]:
-    """借展管理→保险状态校验。"""
+    """借展管理→保险状态校验（实时逐日判定整趟保障）。"""
     svc = service_for("loan_manage")
-    if not svc or not hasattr(svc, 'check_insurance_active'):
-        raise HTTPException(404, "必需模块不存在或方法未实现")
-    result = {"relic": relic_name, "insurance_active": svc.check_insurance_active(relic_name)}
-    return result
+    if not svc:
+        raise HTTPException(404, "借展服务不存在")
+    loans = [row for row in store.rows("loan_manage") if row.get("借展文物") == relic_name]
+    results = [svc.coverage_for(loan) for loan in loans]
+    return {
+        "relic": relic_name,
+        "insurance_active": bool(results) and all(item["complete"] for item in results),
+        "loans": results,
+    }
+
+
+@router.get("/loan-coverage/{loan_id}")
+def loan_coverage(loan_id: int) -> dict[str, Any]:
+    """取（必要时生成）借展单对应的保障判定单和实时逐日结果。"""
+    svc = service_for("loan_coverage")
+    if svc is None or not hasattr(svc, "ensure_for_loan"):
+        raise HTTPException(404, "借展保障判定服务不存在")
+    loan = store.find("loan_manage", loan_id)
+    if loan is None:
+        raise HTTPException(404, f"借展单 {loan_id} 不存在或已归档")
+    entry, result = svc.ensure_for_loan(loan)
+    return {"loan": loan, "determination": entry, "coverage": result}
 
 
 @router.get("/expert-plan-revision/{relic_name}")

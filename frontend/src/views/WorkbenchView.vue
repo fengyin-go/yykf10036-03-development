@@ -22,6 +22,37 @@
       </article>
     </div>
 
+    <section v-if="isLoan" class="coverage-summary" data-testid="loan-coverage-summary">
+      <div class="coverage-head">
+        <h3>借展保障缺口</h3>
+        <span>{{ gapRows.length }} 条待核保障 / 共 {{ coverageRows.length }} 条已判定</span>
+      </div>
+      <ul class="coverage-list">
+        <li v-for="row in gapRows" :key="`gap-${row.id}`">
+          <strong>{{ row['借展文物'] }}</strong>
+          <span>{{ row['保障起期'] || row['借展期限'] }} 至 {{ row['保障终期'] || row['归还日期'] }}</span>
+          <span class="coverage-gap">缺口 {{ row['保障缺口'] }}</span>
+          <span class="coverage-note">{{ row['接续保单覆盖情况'] }}</span>
+        </li>
+        <li v-if="!gapRows.length" class="coverage-ok">当前借展整趟保障已连续承保</li>
+      </ul>
+    </section>
+    <section v-if="meta.key === 'insurance'" class="coverage-summary" data-testid="insurance-coverage-summary">
+      <div class="coverage-head">
+        <h3>已生效保障</h3>
+        <span>{{ activeRows.length }} 张保单已生效，其余单据不计算覆盖</span>
+      </div>
+      <ul class="coverage-list">
+        <li v-for="row in activeRows" :key="`active-${row.id}`">
+          <strong>{{ row['保险单号'] }}</strong>
+          <span>{{ row['承保文物'] }}</span>
+          <span class="coverage-ok">{{ row['当前生效保障'] }}</span>
+          <span v-if="row['关联判定单']" class="coverage-note">关联判定单 {{ row['关联判定单'] }}</span>
+        </li>
+        <li v-if="!activeRows.length" class="coverage-ok">暂无已生效保单</li>
+      </ul>
+    </section>
+
     <p class="status-legend">
       <span v-for="item in statusSummary" :key="item.status" class="legend-item">
         {{ item.status }}：{{ item.count }}
@@ -75,8 +106,15 @@
         <h3>登记{{ meta.entity }}</h3>
         <label v-for="field in meta.fields" :key="field" class="create-field">
           <span>{{ field }}</span>
-          <input v-model="createValues[field]" :data-testid="`create-${field}`" required />
+          <input
+            v-model="createValues[field]"
+            :data-testid="`create-${field}`"
+            :required="requiredFields.includes(field)"
+          />
         </label>
+        <p v-if="isLoanCoverage" class="form-hint">
+          填写借展单号会自动带出借展文物、借展单位与保障起止日期，并按现有保单逐日判定。
+        </p>
         <div class="page-actions">
           <button class="btn" type="button" @click="showCreate = false">取消</button>
           <button class="btn primary" data-testid="submit-create" type="submit" :disabled="creating">
@@ -112,6 +150,18 @@ const total = ref(0)
 const errorMessage = ref('')
 const filters = ref<Record<string, string>>({})
 const filterFields = meta.fields.slice(0, 3)
+const requiredFields = meta.requiredFields ?? meta.fields
+const isLoanCoverage = meta.key === 'loan_coverage'
+const isLoan = meta.key === 'loan_manage'
+const coverageRows = computed(() =>
+  rows.value.filter((row) => row['保障起期'] || row['保障状态']),
+)
+const gapRows = computed(() =>
+  rows.value.filter((row) => String(row['保障状态'] ?? '').includes('缺口')),
+)
+const activeRows = computed(() =>
+  rows.value.filter((row) => String(row['当前生效保障'] ?? '').includes('已生效')),
+)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
